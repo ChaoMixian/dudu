@@ -122,6 +122,15 @@ WeixinService.getupdates
 - 浏览器需要 HTTPS 或 localhost 才能使用 WebCodecs 解码实时画面。
 - 同 UID 的桌面会话不是安全沙箱。
 
+## Shell 工具
+
+dudu 用同名自定义工具覆盖 pi 的内置 `bash`，遵守单一实现：前台执行仍走 pi 自己的 shell 后端，只是加了默认截止时间。
+
+- 前台命令默认 120 秒超时（可传 `timeout` 覆盖），超时提示改用 `background=true`。
+- `background=true` 启动脱离的进程组，输出直接写 `artifacts/shell/<jobId>.log`，立即返回 jobId、pid 和日志路径。
+- `bash_jobs` 负责 `list` / `output` / `kill`：`output` 按字节偏移增量返回，连续轮询不会重复读整份日志；`kill` 先 SIGTERM，2 秒后 SIGKILL 整个进程组。
+- 作业在 dudu 进程内登记，`app.close()` 时统一清理，避免留下孤儿进程。
+
 ## 高级模式与工具面板
 
 - `advancedMode` 是全局设置，默认关闭，写入 `config.json`。文件浏览、终端和 Session 流在服务端也检查该值。

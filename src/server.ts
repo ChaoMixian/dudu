@@ -4,6 +4,7 @@ import { ConfigStore } from './core/config';
 import { Store, type Message } from './core/store';
 import { SkillStore } from './core/skills';
 import { Scheduler, type SessionFactory } from './agent/scheduler';
+import { shellJobs } from './agent/shell';
 import { readSessionHistory, sanitizeSessionEvent } from './agent/session-view';
 import { createPi } from './agent/pi';
 import { ConnectorRegistry } from './connectors';
@@ -373,7 +374,7 @@ export function createApp(root?:string, factory?:SessionFactory, options: AppOpt
   async function fetchRequest(req:Request):Promise<Response> { const origin=req.headers.get('origin');const response=await handle(req);if(!response)return response as unknown as Response;if(origin)response.headers.set('access-control-allow-origin',origin);return response; }
   sources.start();weixinService!.start();for(const bot of config.bots())scheduler.notify(bot.id);
   if(options.autoStart)void computer.startConfigured();
-  return {fetch:fetchRequest,websocket,bindServer(server:any){httpServer=server;},config,store,sources,scheduler,registry,computer,weixin:weixinService,async close(){for(const timer of botWakeTimers.values())clearTimeout(timer);botWakeTimers.clear();await weixinService!.stop();await sources.stop();await scheduler.close();await computer.close();store.close();}};
+  return {fetch:fetchRequest,websocket,bindServer(server:any){httpServer=server;},config,store,sources,scheduler,registry,computer,weixin:weixinService,async close(){for(const timer of botWakeTimers.values())clearTimeout(timer);botWakeTimers.clear();await weixinService!.stop();await sources.stop();await scheduler.close();await computer.close();shellJobs.dispose();store.close();}};
 }
 export interface StartOptions { workspace?: string; host?: string; port?: number; assets?: Record<string,string> }
 export function startServer(options: StartOptions = {}) {

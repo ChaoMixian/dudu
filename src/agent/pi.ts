@@ -11,6 +11,7 @@ import { computerTools } from '../core/computer-tools';
 import { id, type MessageKind, type Route } from '../contracts';
 import { ConnectorRegistry, toMcpServers } from '../connectors';
 import type { SourceManager } from '../sources';
+import { shellJobs, shellJobsTool, shellTool } from './shell';
 import type { SessionPort } from './scheduler';
 export interface ComputerPort { cua(botId:string,method:string,args:Record<string,unknown>,signal?:AbortSignal):Promise<unknown> }
 function tool(name:string,description:string,parameters:TSchema,execute:(args:any,signal?:AbortSignal)=>Promise<unknown>):ToolDefinition { return {name,label:name,description,parameters,async execute(_call,args,signal){signal?.throwIfAborted();const value=await execute(args,signal);if(value&&typeof value==='object'&&'mimeType' in value&&String((value as any).mimeType).startsWith('image/'))return {content:[{type:'image',data:(value as any).base64,mimeType:(value as any).mimeType},{type:'text',text:JSON.stringify({path:(value as any).path,url:(value as any).url})}],details:{}};return {content:[{type:'text',text:(JSON.stringify(value)??'null')}],details:{}};}}; }
@@ -41,6 +42,7 @@ export async function createPi(botId:string,config:ConfigStore,store:Store,regis
   for(const declaration of computerTools) {
     customTools.push(tool(`computer__${declaration.name}`,declaration.description,declaration.parameters as TSchema,(args,signal)=>computer.cua(botId,declaration.name,args,signal)));
   }
+  customTools.push(shellTool(cwd,botId,shellJobs,join(base,'artifacts')),shellJobsTool(botId,shellJobs));
   const connectors=registry.list();
   for(const definition of connectors) {
     if(definition.transport==='mcp')continue;

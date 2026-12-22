@@ -122,6 +122,15 @@ A group is a shared timeline separate from Bot private chats. It is not a fake B
 - Browsers need HTTPS or localhost for WebCodecs to decode the live stream.
 - Same-UID desktop sessions are not a security sandbox.
 
+## Shell tool
+
+dudu overrides pi's built-in `bash` with a custom tool of the same name, so there is one implementation: foreground runs still use pi's own shell backend, only with a deadline.
+
+- Foreground commands default to a 120 second timeout (override with `timeout`); the timeout message points at `background=true`.
+- `background=true` starts a detached process group whose output goes straight to `artifacts/shell/<jobId>.log`, returning the job id, pid and log path immediately.
+- `bash_jobs` handles `list` / `output` / `kill`: `output` returns log bytes after a byte offset so polling never re-reads the whole file; `kill` sends SIGTERM and SIGKILLs the process group two seconds later.
+- Jobs live in the dudu process and are cleaned up in `app.close()`, so no orphans are left behind.
+
 ## Advanced mode and the tool panel
 
 - `advancedMode` is a global setting, off by default, stored in `config.json`. File browsing, terminal, and Session streaming are also checked on the server.
