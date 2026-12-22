@@ -222,7 +222,7 @@ export const en: Dictionary = {
     discoverTitle: 'Discover', loadingDescription: 'Loading description…', results: 'Search results', loadingPopular: 'Loading popular skills…', noPopular: 'Popular skills are unavailable.', openPage: 'View on skills.sh', loadMore: 'Load more', viewAll: 'View more on skills.sh', installedBadge: 'Installed',
     searchPlaceholder: 'Search skills, e.g. pdf, react, testing', searching: 'Searching…', noResults: 'No matching skills.', install: 'Install', installs: '{n} installs',
     repoTitle: 'Install from a repository', repoHint: 'owner/repo, GitHub, or skills.sh link.', inspect: 'Inspect', noSkills: 'No SKILL.md found in this repository.',
-    installedTitle: 'Installed', installedHint: 'Applied when the Bot is idle.', emptyTitle: 'No skills yet', emptyDesc: 'Install from skills.sh or GitHub.', browse: 'Discover skills', local: 'Local', files: 'files', remove: 'Remove skill', removeTitle: 'Remove skill?', removeConfirm: 'Remove “{name}”? This cannot be undone.',
+    installedTitle: 'Installed', installedHint: 'Applied when the Bot is idle.', emptyTitle: 'No skills yet', emptyDesc: 'Install from skills.sh or GitHub.', browse: 'Discover skills', local: 'Local', files: 'files', remove: 'Remove skill', removeTitle: 'Remove skill?', removeConfirm: 'Remove “{name}”? This cannot be undone.', builtin: 'Built-in', builtinHint: 'Shipped with dudu: updated on upgrade, can be disabled, not deleted.', enable: 'Enable skill', disable: 'Disable skill',
   },
   sources: {
     form: {

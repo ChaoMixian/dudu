@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, normalize, resolve, sep } from 'node:path';
 import { loadSkillsFromDir } from '@earendil-works/pi-coding-agent';
+import type { BuiltinSkill } from './builtin-skills';
 
 export interface SkillSummary {
   slug: string;
@@ -11,6 +12,10 @@ export interface SkillSummary {
   skillId?: string;
   installedAt?: string;
   fileCount?: number;
+  /** Shipped with dudu instead of installed from a repository. */
+  builtin?: boolean;
+  /** A built-in skill the user switched off: still listed, not loaded. */
+  enabled?: boolean;
 }
 
 export interface RemoteSkill {
@@ -31,7 +36,7 @@ export interface SearchResult {
 }
 
 interface GitHubSource { owner: string; repo: string; ref?: string; subpath?: string }
-interface SkillMeta { source?: string; skillId?: string; folder?: string; installedAt?: string; fileCount?: number }
+interface SkillMeta { source?: string; skillId?: string; folder?: string; installedAt?: string; fileCount?: number; builtin?: number; disabled?: boolean }
 type MetaMap = Record<string, SkillMeta>;
 
 const MAX_SKILL_FILES = 200;
@@ -97,10 +102,65 @@ export class SkillStore {
   private readonly metaPath: string;
   private popularCache?: { at: number; skills: SearchResult[] };
   private descriptionCache = new Map<string, { at: number; text: string }>();
-  constructor(readonly workspace: string) {
+  constructor(readonly workspace: string, private readonly builtins: BuiltinSkill[] = []) {
     this.root = join(workspace, 'skills');
     this.metaPath = join(workspace, '.dudu', 'skills.json');
     mkdirSync(this.root, { recursive: true });
+  }
+
+  /**
+   * Write every enabled built-in skill the workspace does not have at the current
+   * version yet. Built-ins are dudu's own content: stale copies are replaced, and a
+   * skill the user disabled stays off until they enable it again.
+   */
+  syncBuiltins(): void {
+    if (!this.builtins.length) return;
+    const meta = this.meta();
+    let changed = false;
+    for (const skill of this.builtins) {
+      const slug = safeSlug(skill.slug);
+      const info = meta[slug];
+      if (info?.disabled) continue;
+      const target = join(this.root, slug);
+      const complete = skill.files.every(file => existsSync(this.fileIn(target, file.path)));
+      if (info?.builtin === skill.version && complete) continue;
+      rmSync(target, { recursive: true, force: true });
+      for (const file of skill.files) {
+        const destination = this.fileIn(target, file.path);
+        mkdirSync(dirname(destination), { recursive: true });
+        writeFileSync(destination, file.content, { mode: 0o644 });
+      }
+      meta[slug] = { ...info, builtin: skill.version, installedAt: info?.installedAt ?? new Date().toISOString(), fileCount: skill.files.length };
+      changed = true;
+    }
+    if (changed) this.saveMeta(meta);
+  }
+
+  /** Enable or disable a built-in skill. Installed skills have no switch: remove them. */
+  setBuiltinEnabled(slugInput: string, enabled: boolean): SkillSummary {
+    const slug = safeSlug(slugInput);
+    if (!this.builtins.some(skill => safeSlug(skill.slug) === slug)) throw new Error('Not a built-in skill');
+    const meta = this.meta();
+    meta[slug] = { ...meta[slug], ...(enabled ? { disabled: false } : { disabled: true }) };
+    this.saveMeta(meta);
+    if (enabled) this.syncBuiltins();
+    else rmSync(join(this.root, slug), { recursive: true, force: true });
+    const summary = this.list().find(item => item.slug === slug);
+    if (!summary) throw new Error('Skill could not be updated');
+    return summary;
+  }
+
+  private fileIn(target: string, path: string): string {
+    const destination = resolve(target, path);
+    if (!destination.startsWith(`${resolve(target)}${sep}`)) throw new Error(`Unsafe skill path: ${path}`);
+    return destination;
+  }
+
+  private builtinSummary(skill: BuiltinSkill): SkillSummary | undefined {
+    const readme = skill.files.find(file => /(^|\/)SKILL\.md$/.test(file.path));
+    if (!readme) return undefined;
+    const front = parseFrontmatter(readme.content);
+    return { slug: safeSlug(skill.slug), name: front.name ?? safeSlug(skill.slug), description: front.description ?? '', path: '', builtin: true, enabled: false, fileCount: skill.files.length };
   }
 
   private meta(): MetaMap {
@@ -117,17 +177,28 @@ export class SkillStore {
   list(): SkillSummary[] {
     const meta = this.meta();
     const loaded = loadSkillsFromDir({ dir: this.root, source: 'workspace' });
-    return loaded.skills.map(skill => {
+    const result: SkillSummary[] = loaded.skills.map(skill => {
       const slug = basename(skill.baseDir);
       const info = meta[slug];
       let files = 0;
       try { files = readdirSync(skill.baseDir, { recursive: true }).length; } catch { /* best effort */ }
-      return { slug, name: skill.name, description: skill.description, path: skill.filePath, ...(info?.source ? { source: info.source } : {}), ...(info?.skillId ? { skillId: info.skillId } : {}), ...(info?.installedAt ? { installedAt: info.installedAt } : {}), fileCount: files };
-    }).sort((a, b) => a.name.localeCompare(b.name));
+      return { slug, name: skill.name, description: skill.description, path: skill.filePath, ...(info?.source ? { source: info.source } : {}), ...(info?.skillId ? { skillId: info.skillId } : {}), ...(info?.installedAt ? { installedAt: info.installedAt } : {}), ...(info?.builtin !== undefined ? { builtin: true, enabled: true } : {}), fileCount: files };
+    });
+    for (const skill of this.builtins) {
+      const slug = safeSlug(skill.slug);
+      if (!meta[slug]?.disabled || result.some(item => item.slug === slug)) continue;
+      const offline = this.builtinSummary(skill);
+      if (offline) result.push(offline);
+    }
+    return result.sort((a, b) => a.name.localeCompare(b.name));
   }
 
   remove(slugInput: string): void {
     const slug = safeSlug(slugInput);
+    if (this.builtins.some(skill => safeSlug(skill.slug) === slug)) {
+      this.setBuiltinEnabled(slug, false);
+      return;
+    }
     const target = join(this.root, slug);
     if (!existsSync(target)) throw new Error('Skill not found');
     if (!this.contained(target)) throw new Error('Invalid skill path');

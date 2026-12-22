@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { ConfigStore } from './core/config';
 import { Store, type Message } from './core/store';
 import { SkillStore } from './core/skills';
+import { BUILTIN_SKILLS } from './core/builtin-skills';
 import { Scheduler, type SessionFactory } from './agent/scheduler';
 import { shellJobs } from './agent/shell';
 import { readSessionHistory, sanitizeSessionEvent } from './agent/session-view';
@@ -41,7 +42,7 @@ function generatedBotId(name:string, taken:Set<string>) {
 }
 export interface AppOptions { assets?: Record<string,string>; autoStart?: boolean }
 export function createApp(root?:string, factory?:SessionFactory, options: AppOptions = {}) {
-  const config=new ConfigStore(root);const store=new Store(join(config.root,'.dudu/state.sqlite'));const skills=new SkillStore(config.root);
+  const config=new ConfigStore(root);const store=new Store(join(config.root,'.dudu/state.sqlite'));const skills=new SkillStore(config.root,BUILTIN_SKILLS);skills.syncBuiltins();
   let weixinService: WeixinService | undefined;
   const registry=new ConnectorRegistry(config.root, createBuiltinProviders({ weixin: () => weixinService }));
   // One-time migration: the old built-in computer connector is now a core capability.
@@ -331,6 +332,7 @@ export function createApp(root?:string, factory?:SessionFactory, options: AppOpt
       if(path==='/api/skills/search'&&req.method==='GET')return json({skills:await skills.search(url.searchParams.get('q')??'')});
       if(path==='/api/skills/inspect'&&req.method==='POST'){const v=await data();return json(await skills.inspect(text(v.source,'source')));}
       if(path==='/api/skills/install'&&req.method==='POST'){const v=await data();const result=await skills.install(text(v.source,'source'),typeof v.skillId==='string'?v.skillId:undefined);for(const b of config.bots())scheduler.invalidate(b.id);systemEvent('config.changed',{section:'skills',skill:result.slug});publishDigest('skill.changed',{skill:result.slug,action:'installed'});return json(result,201);}
+      if(parts[1]==='skills'&&parts[2]&&req.method==='PUT'){const v=await data();if(typeof v.enabled!=='boolean')throw new Error('enabled must be a boolean');const result=skills.setBuiltinEnabled(decodeURIComponent(parts[2]),v.enabled);for(const b of config.bots())scheduler.invalidate(b.id);systemEvent('config.changed',{section:'skills',skill:result.slug});publishDigest('skill.changed',{skill:result.slug,action:v.enabled?'enabled':'disabled'});return json(result);}
       if(parts[1]==='skills'&&parts[2]&&req.method==='DELETE'){const slug=decodeURIComponent(parts[2]);skills.remove(slug);for(const b of config.bots())scheduler.invalidate(b.id);systemEvent('config.changed',{section:'skills',skill:slug});publishDigest('skill.changed',{skill:slug,action:'removed'});return json({removed:true});}
       if(path==='/api/sources'&&req.method==='POST'){const v=await data();config.bot(v.botId);return json(sources.register(v as any),201);}
       if(parts[1]==='sources'&&parts[2]) {const sourceId=id(parts[2]);if(req.method==='DELETE')return json({removed:sources.remove(sourceId)});if(req.method==='POST'){if(parts[3]==='trigger')return json(await sources.trigger(sourceId),202);if(['enable','disable'].includes(parts[3]))return json(sources.enable(sourceId,parts[3]==='enable'));}}

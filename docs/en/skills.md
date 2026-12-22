@@ -16,8 +16,16 @@ Files are written to `<workspace>/skills/<slug>/SKILL.md` and its supporting fil
 
 Skill content is passed to the model as instructions. Install only trusted sources. dudu rejects symlinks, path traversal, and skill folders larger than 200 files or 5 MiB, but this is not a security sandbox.
 
+## Built-in skills
+
+dudu ships a few skills inside the binary (sources in `src/skills/<slug>/`, embedded as text at compile time). They are synced into `<workspace>/skills/` on start, so every Bot has them without installing anything.
+
+- The version of each built-in is recorded in `<workspace>/.dudu/skills.json`; upgrading dudu replaces the ones whose content changed and leaves the rest alone.
+- Built-in skills cannot be deleted: deleting one disables it (`disabled` in `skills.json`) and the sync skips it; switch it back on in Settings to restore it.
+- They share one list and one loading path with installed skills; there is no second mechanism.
+
 ## Limits
 
 - Workspace-wide; there is no per-Bot enablement.
-- No automatic updates; remove and reinstall when needed.
+- Installed skills have no automatic updates; remove and reinstall when needed. Built-in skills update with dudu.
 - Unauthenticated GitHub API limits are low; set `GITHUB_TOKEN` to raise them.

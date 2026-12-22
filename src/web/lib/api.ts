@@ -150,6 +150,10 @@ export function saveAdvancedMode(token: string, advancedMode: boolean): Promise<
 }
 
 /** 修改访问密码；成功后服务器轮换 access token，返回新 token。 */
+export function setSkillEnabled(token: string, slug: string, enabled: boolean): Promise<void> {
+  return request<void>(token, `/skills/${encodeURIComponent(slug)}`, 'PUT', { enabled });
+}
+
 export function changePassword(token: string, currentPassword: string, newPassword: string): Promise<string> {
   return request<{ token: string }>(token, '/password', 'PUT', { currentPassword, newPassword }).then(result => result.token);
 }

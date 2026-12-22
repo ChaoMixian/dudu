@@ -220,7 +220,7 @@ export const zh = {
     discoverTitle: '发现', loadingDescription: '加载描述…', results: '搜索结果', loadingPopular: '正在加载热门技能…', noPopular: '热门技能暂时不可用。', openPage: '在 skills.sh 查看', loadMore: '加载更多', viewAll: '在 skills.sh 查看更多', installedBadge: '已安装',
     searchPlaceholder: '搜索技能，例如 pdf、react、testing', searching: '正在搜索…', noResults: '没有匹配的技能。', install: '安装', installs: '{n} 次安装',
     repoTitle: '从仓库安装', repoHint: '支持 owner/repo、GitHub 或 skills.sh 链接。', inspect: '查看技能', noSkills: '这个仓库没有找到 SKILL.md。',
-    installedTitle: '已安装', installedHint: 'Bot 下次空闲时生效。', emptyTitle: '还没有技能', emptyDesc: '从 skills.sh 或 GitHub 安装。', browse: '去发现技能', local: '本地', files: '个文件', remove: '删除技能', removeTitle: '删除技能？', removeConfirm: '确定删除“{name}”？此操作不可撤销。',
+    installedTitle: '已安装', installedHint: 'Bot 下次空闲时生效。', builtin: '内置', builtinHint: '随 dudu 升级自动更新，可停用，不可删除。', enable: '启用技能', disable: '停用技能', emptyTitle: '还没有技能', emptyDesc: '从 skills.sh 或 GitHub 安装。', browse: '去发现技能', local: '本地', files: '个文件', remove: '删除技能', removeTitle: '删除技能？', removeConfirm: '确定删除“{name}”？此操作不可撤销。',
   },
   sources: {
     form: {

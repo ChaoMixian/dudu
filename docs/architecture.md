@@ -103,7 +103,7 @@ WeixinService.getupdates
 
 ## 技能
 
-`SkillStore` 管理 `<workspace>/skills/`。`createPi` 把该目录加入 `additionalSkillPaths`；安装或删除技能后会 invalidate 所有 Bot，下一次空闲时重建 session 并加载新的技能列表。
+`SkillStore` 管理 `<workspace>/skills/`。内置技能定义在 `src/core/builtin-skills.ts`，内容放在 `src/skills/<slug>/` 并以 `import ... with { type: 'text' }` 打进二进制；启动时 `syncBuiltins()` 按版本号补齐或覆盖，停用的内置技能不会被重新写回。`createPi` 把该目录加入 `additionalSkillPaths`；安装或删除技能后会 invalidate 所有 Bot，下一次空闲时重建 session 并加载新的技能列表。
 
 ## 群组
 
@@ -151,7 +151,7 @@ dudu 用同名自定义工具覆盖 pi 的内置 `bash`，遵守单一实现：�
 - `PUT /api/providers`，`PUT /api/defaults`，`PUT /api/computer-settings`（启动时自动拉起桌面），`PUT /api/advanced-settings`，`PUT /api/setup/password`，`PUT /api/setup`。
 - `GET /api/connectors/catalog`，`POST /api/connectors`，`DELETE /api/connectors/:id`，`POST /api/connectors/:id/test|disconnect`；微信登录、状态和消息在 `/api/connectors/:id/weixin/*`；Outlook 设备码在 `/api/connectors/:id/outlook/device/*`；未保存连接器的首次授权走 `/api/weixin/login/*` 和 `/api/outlook/device/*`。
 - `GET/POST /api/groups`，`PUT/DELETE /api/groups/:id`，`GET/POST /api/groups/:id/messages`。
-- `GET /api/skills`，`GET /api/skills/popular`，`GET /api/skills/search?q=`，`POST /api/skills/inspect|install`，`DELETE /api/skills/:slug`。
+- `GET /api/skills`，`GET /api/skills/popular`，`GET /api/skills/search?q=`，`POST /api/skills/inspect|install`，`PUT /api/skills/:slug {enabled}`，`DELETE /api/skills/:slug`。
 - `POST /api/sources`，`POST /api/sources/:id/enable|disable|trigger`，`DELETE /api/sources/:id`。
 - 电脑：`GET .../computer/status|shot|watch`，`POST .../start|stop|takeover`。
 - 文件：`POST .../uploads`（输入框附件），`GET/POST/DELETE .../files`，`POST .../files/mkdir`，`GET .../file`。
