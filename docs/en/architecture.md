@@ -91,6 +91,16 @@ WeixinService.getupdates
 
 WeChat is a connector bound to one Bot. It does not introduce a Route/channel abstraction or change the main timeline.
 
+## Identity files
+
+`createPi` injects three Bot files with separate ownership:
+
+- `BOTS.md`: generated from `bot.json` by dudu and rewritten on every load or rename; read-only for the Bot.
+- `SOUL.md`: created from a template, then owned by the Bot — what it is for, how it talks, what it must never do.
+- `MEMORY.md`: an index with one line per fact, newest first; details go into `memory/<topic>.md` and the index line points to them.
+
+`ensureBotFiles` only creates `SOUL.md` and `MEMORY.md` and never overwrites them; the early empty `# Memory` template is upgraded once to the new index wording.
+
 ## Skills
 
 `SkillStore` manages `<workspace>/skills/`. `createPi` adds that directory to `additionalSkillPaths`; installing or removing a skill invalidates every Bot, so the next idle session reloads the skill list.
@@ -116,7 +126,7 @@ A group is a shared timeline separate from Bot private chats. It is not a fake B
 
 - `advancedMode` is a global setting, off by default, stored in `config.json`. File browsing, terminal, and Session streaming are also checked on the server.
 - The right panel is owned by `BotPage`, spans the full height, and is independent of the conversation area. Files / Terminal / Session / Computer open as browser-like tabs; the menu at the left of the tab bar searches, switches, and closes tabs, and overflowing tabs fade at the edge. Panel content and tabs are saved per Bot and restored when the browser window is reopened; terminals reconnect with their saved pid. Closing the panel only drops the terminal WebSocket, it does not stop the PTY; only explicitly closing the terminal tab ends the process. Dragging the left edge resizes the panel and dragging it narrow closes it; the left sidebar can also be dragged narrow into the rail. Both widths are stored locally.
-- The file API only exposes the Bot workspace `work/`, `artifacts/`, `BOTS.md`, and `MEMORY.md`; absolute paths, `..`, and symlinks are rejected. Uploads are limited to 8 files / 50 MiB.
+- The file API only exposes the Bot workspace `work/`, `artifacts/`, `memory/`, `BOTS.md`, `SOUL.md`, and `MEMORY.md`; absolute paths, `..`, and symlinks are rejected. Uploads are limited to 8 files / 50 MiB.
 - The terminal is a supervisor PTY (`script`) with cwd `work/`. The browser connects through a short-lived ticket WebSocket, terminals carry their desktop id, and stopping the desktop closes them. A terminal's pid is saved in its tab; reopening the panel or browser reconnects and replays the recent output buffer. `stty` tracks the PTY window size to the panel width, including the initial size.
 - Session uses a read-only scheduler observer plus SSE. History is paged in 256 KiB byte windows and older entries load when scrolling up; events are bounded and base64 images are summarized. Observers never create or prompt a session.
 - Advanced mode is UI containment, not a security boundary; same-UID desktops can already reach the host.
