@@ -9,6 +9,7 @@ import type { BotConfig } from '../../../contracts';
 import type { Message, SideTab } from '../../lib/types';
 import { errorText, request, segment, uploadComposerFiles } from '../../lib/api';
 import { formatBytes } from '../../lib/format';
+import { COMPOSER_MAX_HEIGHT, COMPOSER_MIN_HEIGHT, COMPOSER_START, growComposer } from '../../lib/composer-grow';
 import { botColor } from '../../lib/bot-theme';
 import { randomId } from '../../lib/random';
 import { useAuth } from '../../auth/AuthContext';
@@ -32,8 +33,6 @@ type PendingAttachment = { id: string; name: string; size: number; mime: string;
 
 const TIME_GAP = 30 * 60 * 1000;
 const BOTTOM_THRESHOLD = 96;
-const COMPOSER_MIN_HEIGHT = 36;
-const COMPOSER_MAX_HEIGHT = 224;
 const QUICK_REACTIONS = ['❤️', '👍', '👎', '😂', '🎉'];
 const previewText = (message: Message) => message.text || message.attachments?.map(attachment => attachment.name).join(', ') || '';
 const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear()
@@ -83,6 +82,8 @@ export default function ChatTab({ bot, onOpenSettings, onOpenComputers, onOpenPa
   const menuRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const composerLineHeight = useRef(0);
+  // The composer keeps its grown height until the field is cleared; see growComposer.
+  const composerGrown = useRef({ ...COMPOSER_START, botId: bot.id });
   const layoutFlip = useRef<{ shell?: DOMRect; plus?: DOMRect; actions?: DOMRect; field?: DOMRect } | null>(null);
   const longPressRef = useRef<{ timer: number; pointerId: number; x: number; y: number } | null>(null);
   const text = drafts[bot.id] ?? '';
@@ -406,38 +407,37 @@ export default function ChatTab({ bot, onOpenSettings, onOpenComputers, onOpenPa
   useLayoutEffect(() => {
     const el = composerRef.current;
     if (!el) return;
+    if (composerGrown.current.botId !== bot.id) composerGrown.current = { ...COMPOSER_START, botId: bot.id };
     el.style.height = 'auto';
     const height = el.scrollHeight;
     if (!text) composerLineHeight.current = height;
-    const next = Math.min(COMPOSER_MAX_HEIGHT, Math.max(COMPOSER_MIN_HEIGHT, height));
-    el.style.height = `${next}px`;
-    el.style.overflowY = height > COMPOSER_MAX_HEIGHT ? 'auto' : 'hidden';
     const shell = el.closest('.composer-shell') as HTMLElement | null;
     const row = el.closest('.composer-row') as HTMLElement | null;
     const plus = shell?.querySelector<HTMLElement>('.composer-plus') ?? null;
     const actions = shell?.querySelector<HTMLElement>('.composer-actions') ?? null;
     let inlineHeight = height;
     if (composerStacked && row) {
-      // Measure the same text at the width it will have in the inline layout;
-      // this lets a message collapse back after it is shortened.
+      // Measure the same text at the width it will have in the inline layout.
       const inlineWidth = Math.max(60, row.clientWidth - (plus?.offsetWidth ?? 0) - (actions?.offsetWidth ?? 0) - 12);
       const previousWidth = el.style.width;
       el.style.width = `${inlineWidth}px`;
       el.style.height = 'auto';
       inlineHeight = el.scrollHeight;
       el.style.width = previousWidth;
-      el.style.height = `${next}px`;
     }
     const baseline = composerLineHeight.current || COMPOSER_MIN_HEIGHT + 2;
-    const desired = text ? (text.includes('\n') || inlineHeight > baseline + 2) : false;
-    if (desired === composerStacked) return;
+    const grown = growComposer(composerGrown.current, text, height, inlineHeight, baseline);
+    composerGrown.current = { ...grown, botId: bot.id };
+    el.style.height = `${grown.height}px`;
+    el.style.overflowY = height > COMPOSER_MAX_HEIGHT ? 'auto' : 'hidden';
+    if (grown.stacked === composerStacked) return;
     layoutFlip.current = {
       shell: shell?.getBoundingClientRect(),
       plus: plus?.getBoundingClientRect(),
       actions: actions?.getBoundingClientRect(),
       field: el.getBoundingClientRect(),
     };
-    setComposerStacked(desired);
+    setComposerStacked(grown.stacked);
   }, [text, bot.id, composerStacked]);
 
   useLayoutEffect(() => {
