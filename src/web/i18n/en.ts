@@ -31,7 +31,7 @@ export const en: Dictionary = {
     nameRequired: 'Enter a bot name.', modelRequired: 'Select a provider and model.',
     saving: 'Saving…', saveFailed: 'Save failed. Check the error and try again.',
   },
-  nav: { overview: 'Overview', connectors: 'Connectors', sources: 'Event sources', providers: 'Models', computers: 'Computers', settings: 'Settings', skills: 'Skills', newBot: 'New', language: 'Language', appearance: 'Appearance', advanced: 'Advanced', about: 'About', profile: 'Profile' },
+  nav: { overview: 'Overview', connectors: 'Connectors', sources: 'Event sources', providers: 'Models', computers: 'Computers', settings: 'Settings', skills: 'Skills', newBot: 'New', language: 'Language', appearance: 'Appearance', advanced: 'Advanced', security: 'Security', about: 'About', profile: 'Profile' },
   profile: {
     title: 'Profile', desc: 'Set the name and avatar shown in dudu.',
     defaultName: 'Me', name: 'Nickname', namePlaceholder: 'Your name',
@@ -55,6 +55,15 @@ export const en: Dictionary = {
     enable: 'Advanced tools', hint: 'When enabled, the Bot header and composer menu expose the right panel, files, terminal, Session, and computer.', toggle: 'Enable advanced mode',
     note: 'Advanced mode is not a security boundary; files and the terminal still run as your user on this machine.',
     saved: 'Advanced mode updated',
+  },
+  security: {
+    title: 'Security', desc: 'Change the access password for dudu. Other devices are signed out and must log in again.',
+    current: 'Current password', currentPlaceholder: 'Enter your current password',
+    next: 'New password', nextPlaceholder: 'At least 6 characters',
+    confirm: 'Confirm new password', confirmPlaceholder: 'Enter the new password again',
+    hint: 'The password cannot be recovered: if it is lost, edit passwordHash in config.json by hand.',
+    save: 'Change password', saved: 'Password changed. Other devices must log in again',
+    tooShort: 'Use at least 6 characters.', mismatch: 'The two new passwords do not match.',
   },
   setup: {
     title: 'Initial setup',

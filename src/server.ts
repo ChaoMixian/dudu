@@ -67,6 +67,8 @@ export function createApp(root?:string, factory?:SessionFactory, options: AppOpt
   });
   const json=(body:unknown,status=200)=>Response.json(body,{status});
   const createToken=()=>`${crypto.randomUUID().replace(/-/g,'')}${crypto.randomUUID().replace(/-/g,'')}`;
+  const setAccessPassword=async(password:string)=>{const accessToken=createToken();const passwordHash=await Bun.password.hash(password);config.setGlobal({...config.global(),token:accessToken,passwordHash});systemEvent('config.changed',{section:'auth'});return accessToken;};
+  const passwordValid=async(password:string)=>{const current=config.global();const token=current.token??process.env.DUDU_TOKEN;if(current.passwordHash)return Bun.password.verify(password,current.passwordHash).catch(()=>false);if(token)return password===token;return true;};
   const messageAfterMap=(value:string|null):Record<string,number>|undefined=>{
     if(!value)return undefined;
     const parsed=JSON.parse(value) as unknown;
@@ -182,7 +184,7 @@ export function createApp(root?:string, factory?:SessionFactory, options: AppOpt
         const messages=[...timeline,...store.reactionsForBots(botIds)].sort((a,b)=>a.seq-b.seq);
         const uniqueReferences=[...new Map(references.map(message=>[message.id,message])).values()];
         const publicConnectors=registry.listPublic().map(connector=>connector.provider==='weixin'?{...connector,runtime:weixinService?.status(connector.id)}:connector);
-        return json({bots,connectors:publicConnectors,sources:sources.list(),providers:c.providers,defaults:{provider:c.defaultProvider,model:c.defaultModel},autoStartComputers:c.autoStartComputers!==false,advancedMode:c.advancedMode===true,setupCompleted:c.setupCompleted===true,profile:c.profile??{},statuses:bots.map(bot=>scheduler.status(bot.id)),messages,messageCursors:cursors,messageReferences:uniqueReferences,botThreads:store.botThreads(),groups:store.groups(),desktops:await computer.desktops(),seq:store.latestSeq()});
+        return json({bots,connectors:publicConnectors,sources:sources.list(),providers:c.providers??[],defaults:{provider:c.defaultProvider,model:c.defaultModel},autoStartComputers:c.autoStartComputers!==false,advancedMode:c.advancedMode===true,setupCompleted:c.setupCompleted===true,profile:c.profile??{},statuses:bots.map(bot=>scheduler.status(bot.id)),messages,messageCursors:cursors,messageReferences:uniqueReferences,botThreads:store.botThreads(),groups:store.groups(),desktops:await computer.desktops(),seq:store.latestSeq()});
       }
       if(path==='/api/groups'&&req.method==='GET')return json({groups:store.groups()});
       if(path==='/api/groups'&&req.method==='POST'){
@@ -340,16 +342,18 @@ export function createApp(root?:string, factory?:SessionFactory, options: AppOpt
       if(path==='/api/computer/doctor'&&req.method==='GET')return json({doctor:await computer.supervisor.doctor(),desktops:await computer.desktops(),bots:config.bots().map(bot=>({id:bot.id,name:bot.name}))});
       if(path==='/api/computer-settings'&&req.method==='PUT'){const v=await data();if(typeof v.autoStart!=='boolean')throw new Error('autoStart must be a boolean');config.setGlobal({...config.global(),autoStartComputers:v.autoStart});systemEvent('config.changed',{section:'computer',autoStart:v.autoStart});return json({autoStartComputers:v.autoStart});}
       if(path==='/api/advanced-settings'&&req.method==='PUT'){const v=await data();if(typeof v.advancedMode!=='boolean')throw new Error('advancedMode must be a boolean');config.setGlobal({...config.global(),advancedMode:v.advancedMode});systemEvent('config.changed',{section:'advanced',advancedMode:v.advancedMode});return json({advancedMode:v.advancedMode});}
+      if(path==='/api/password'&&req.method==='PUT'){
+        const v=await data();
+        if(!await passwordValid(typeof v.currentPassword==='string'?v.currentPassword:''))return json({error:'Current password is incorrect'},401);
+        const password=typeof v.newPassword==='string'?v.newPassword.trim():'';
+        if(password.length<6||password.length>128)throw new Error('Password must be 6-128 characters');
+        return json({token:await setAccessPassword(password)});
+      }
       if(path==='/api/setup/password'&&req.method==='PUT'){
         const v=await data();
         const password=typeof v.password==='string'?v.password.trim():'';
         if(password.length<6||password.length>128)throw new Error('Password must be 6-128 characters');
-        const current=config.global();
-        const accessToken=current.token??createToken();
-        const passwordHash=await Bun.password.hash(password);
-        config.setGlobal({...current,token:accessToken,passwordHash});
-        systemEvent('config.changed',{section:'auth'});
-        return json({token:accessToken});
+        return json({token:await setAccessPassword(password)});
       }
       if(path==='/api/setup'&&req.method==='PUT'){const v=await data();if(typeof v.completed!=='boolean')throw new Error('completed must be a boolean');config.setGlobal({...config.global(),setupCompleted:v.completed});systemEvent('config.changed',{section:'setup',setupCompleted:v.completed});return json({setupCompleted:v.completed});}
       if(path==='/api/providers/models'&&req.method==='POST'){const v=await data();const baseUrl=text(v.baseUrl,'baseUrl');const target=new URL(baseUrl);if(!['http:','https:'].includes(target.protocol))throw new Error('baseUrl must be an HTTP(S) URL');if(!['openai-completions','openai-responses','anthropic-messages'].includes(v.api))throw new Error('Unsupported provider API');

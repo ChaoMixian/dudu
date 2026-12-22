@@ -149,6 +149,11 @@ export function saveAdvancedMode(token: string, advancedMode: boolean): Promise<
   return request<{ advancedMode: boolean }>(token, '/advanced-settings', 'PUT', { advancedMode }).then(result => result.advancedMode);
 }
 
+/** 修改访问密码；成功后服务器轮换 access token，返回新 token。 */
+export function changePassword(token: string, currentPassword: string, newPassword: string): Promise<string> {
+  return request<{ token: string }>(token, '/password', 'PUT', { currentPassword, newPassword }).then(result => result.token);
+}
+
 export type DiscoveredModel = { id: string; name: string };
 export type ProviderConnection = Pick<ProviderConfig, 'api' | 'baseUrl' | 'apiKey'>;
 

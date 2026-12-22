@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { BookOpen, Info, Monitor, Plug, Server, SlidersHorizontal, Sun, UserRound } from 'lucide-react';
+import { BookOpen, Info, KeyRound, Monitor, Plug, Server, SlidersHorizontal, Sun, UserRound } from 'lucide-react';
 import { useI18n } from '../i18n';
 import useUnsavedChanges from '../ui/useUnsavedChanges';
 import AboutPage from './AboutPage';
@@ -10,11 +10,12 @@ import ComputersPage from './ComputersPage';
 import ConnectorsPage from './ConnectorsPage';
 import ProfilePage from './ProfilePage';
 import ProvidersPage from './ProvidersPage';
+import SecurityPage from './SecurityPage';
 import SkillsPage from './SkillsPage';
 
 export default function SettingsPage() {
   const { tab = 'profile' } = useParams();
-  if (!['profile', 'providers', 'connectors', 'computers', 'skills', 'appearance', 'advanced', 'about'].includes(tab)) return <Navigate to="/settings/profile" replace />;
+  if (!['profile', 'providers', 'connectors', 'computers', 'skills', 'appearance', 'advanced', 'security', 'about'].includes(tab)) return <Navigate to="/settings/profile" replace />;
   return <SettingsContent key={tab} tab={tab} />;
 }
 
@@ -50,6 +51,9 @@ function SettingsContent({ tab }: { tab: string }) {
               <button type="button" className="settings-link" data-active={tab === 'appearance' ? 'true' : undefined} aria-current={tab === 'appearance' ? 'page' : undefined} onClick={() => go('appearance')} disabled={pending}>
                 <Sun size={17} aria-hidden="true" /><span>{t('appearance.title')}</span>
               </button>
+              <button type="button" className="settings-link" data-active={tab === 'security' ? 'true' : undefined} aria-current={tab === 'security' ? 'page' : undefined} onClick={() => go('security')} disabled={pending}>
+                <KeyRound size={17} aria-hidden="true" /><span>{t('nav.security')}</span>
+              </button>
               <button type="button" className="settings-link" data-active={tab === 'advanced' ? 'true' : undefined} aria-current={tab === 'advanced' ? 'page' : undefined} onClick={() => go('advanced')} disabled={pending}>
                 <SlidersHorizontal size={17} aria-hidden="true" /><span>{t('nav.advanced')}</span>
               </button>
@@ -66,6 +70,7 @@ function SettingsContent({ tab }: { tab: string }) {
             {tab === 'skills' && <SkillsPage onPendingChange={setPending} />}
             {tab === 'appearance' && <AppearancePage />}
             {tab === 'advanced' && <AdvancedPage />}
+            {tab === 'security' && <SecurityPage />}
             {tab === 'about' && <AboutPage />}
           </div>
         </div>

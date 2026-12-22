@@ -29,7 +29,7 @@ export const zh = {
     nameRequired: '请输入 Bot 名称。', modelRequired: '请选择提供商和模型。',
     saving: '正在保存…', saveFailed: '保存失败，请检查错误提示后重试。',
   },
-  nav: { overview: '总览', connectors: '连接器', sources: '事件源', providers: '模型服务', computers: '电脑', settings: '设置', skills: '技能', newBot: '新建', language: '语言', appearance: '外观', advanced: '高级', about: '关于', profile: '个人资料' },
+  nav: { overview: '总览', connectors: '连接器', sources: '事件源', providers: '模型服务', computers: '电脑', settings: '设置', skills: '技能', newBot: '新建', language: '语言', appearance: '外观', advanced: '高级', security: '安全', about: '关于', profile: '个人资料' },
   profile: {
     title: '个人资料', desc: '设置你在 dudu 里显示的名字和头像。',
     defaultName: '我', name: '昵称', namePlaceholder: '你的名字',
@@ -53,6 +53,15 @@ export const zh = {
     enable: '高级工具', hint: '开启后在 Bot 标题栏和输入框菜单中显示右侧面板、文件、终端、Session 和电脑。', toggle: '启用高级模式',
     note: '高级模式不是权限隔离；文件和终端仍以当前用户身份访问本机。',
     saved: '高级模式已更新',
+  },
+  security: {
+    title: '安全', desc: '修改 dudu 的访问密码。改完后其他设备上的登录会失效，需要重新登录。',
+    current: '当前密码', currentPlaceholder: '输入现在的访问密码',
+    next: '新密码', nextPlaceholder: '至少 6 位',
+    confirm: '确认新密码', confirmPlaceholder: '再输入一次新密码',
+    hint: '密码无法找回：忘掉后只能手工修改 config.json 里的 passwordHash。',
+    save: '修改密码', saved: '密码已修改，其他设备需重新登录',
+    tooShort: '新密码至少 6 位。', mismatch: '两次输入的新密码不一致。',
   },
   setup: {
     title: '初始设置',
