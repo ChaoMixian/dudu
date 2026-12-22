@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Alert, Button, Dropdown, Spinner, TextArea, TextField } from '@heroui/react';
+import { Alert, Button, Dropdown, Spinner } from '@heroui/react';
 import Markdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
@@ -10,6 +10,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useLive } from '../state/LiveContext';
 import { useI18n } from '../i18n';
 import BotAvatar from '../ui/BotAvatar';
+import Composer from '../ui/Composer';
 import GroupAvatar from '../ui/GroupAvatar';
 import GroupDialog from '../ui/GroupDialog';
 import Icon from '../ui/Icon';
@@ -108,9 +109,6 @@ export default function GroupPage() {
     } catch (cause) { setError(errorText(cause)); }
     finally { setSending(false); }
   };
-  const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send(); }
-  };
   const mention = (botId: string) => {
     const bot = members.find(item => item.id === botId);
     if (!bot) return;
@@ -186,20 +184,27 @@ export default function GroupPage() {
         {showJump && <div className="absolute inset-x-0 bottom-full flex justify-center pb-3"><Button isIconOnly size="sm" variant="secondary" className="rounded-full" onPress={scrollToBottom} aria-label={t('ui.jumpBottom')}><Icon name="arrowUp" size={16} className="rotate-180" /></Button></div>}
         {!members.length && <p className="group-no-members">{t('groups.noMembers')}</p>}
         {error && <Alert status="danger" className="mb-2"><Alert.Content><Alert.Description>{error}</Alert.Description></Alert.Content></Alert>}
-        <div className="composer-shell">
-          <div className="composer-row">
+        <Composer
+          value={text}
+          onValueChange={setText}
+          onSubmit={() => void send()}
+          placeholder={t('groups.placeholder')}
+          ariaLabel={t('groups.placeholder')}
+          textareaRef={composerRef}
+          resetKey={groupId}
+          disabled={sending || !members.length}
+          leading={(
             <Dropdown>
               <Button isIconOnly size="sm" variant="ghost" className="composer-plus rounded-full" isDisabled={!members.length || sending} aria-label={t('groups.mention')}><span className="text-[17px] font-medium">@</span></Button>
               <Dropdown.Popover placement="top start"><Dropdown.Menu aria-label={t('groups.mention')} onAction={key => mention(String(key))}>
                 {members.map(bot => <Dropdown.Item key={bot.id} id={bot.id} textValue={bot.name}><BotAvatar name={bot.name} avatar={bot.avatar} color={bot.color} size="xs" /><span className="truncate">{bot.name}</span></Dropdown.Item>)}
               </Dropdown.Menu></Dropdown.Popover>
             </Dropdown>
-            <TextField className="composer-field" value={text} onChange={setText} aria-label={t('groups.placeholder')}>
-              <TextArea ref={composerRef} rows={1} className="composer-input max-h-56 w-full resize-none" placeholder={t('groups.placeholder')} onKeyDown={keyDown} disabled={sending || !members.length} />
-            </TextField>
-            <div className="composer-actions"><Button isIconOnly size="sm" variant="primary" className="size-9 rounded-full" isDisabled={!text.trim() || sending || !members.length} onPress={() => void send()} aria-label={t('groups.send')}>{sending ? <Spinner size="sm" /> : <Icon name="arrowUp" size={18} />}</Button></div>
-          </div>
-        </div>
+          )}
+          actions={(
+            <Button isIconOnly size="sm" variant="primary" className="size-9 rounded-full" isDisabled={!text.trim() || sending || !members.length} onPress={() => void send()} aria-label={t('groups.send')}>{sending ? <Spinner size="sm" /> : <Icon name="arrowUp" size={18} />}</Button>
+          )}
+        />
         <p className="group-composer-hint">{t('groups.composerHint')}</p>
       </div>
     </div>

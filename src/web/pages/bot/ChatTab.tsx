@@ -9,7 +9,6 @@ import type { BotConfig } from '../../../contracts';
 import type { Message, SideTab } from '../../lib/types';
 import { errorText, request, segment, uploadComposerFiles } from '../../lib/api';
 import { formatBytes } from '../../lib/format';
-import { COMPOSER_MAX_HEIGHT, COMPOSER_MIN_HEIGHT, COMPOSER_START, growComposer } from '../../lib/composer-grow';
 import { botColor } from '../../lib/bot-theme';
 import { randomId } from '../../lib/random';
 import { useAuth } from '../../auth/AuthContext';
@@ -17,6 +16,7 @@ import { useLive } from '../../state/LiveContext';
 import { useI18n } from '../../i18n';
 import Icon from '../../ui/Icon';
 import BotAvatar from '../../ui/BotAvatar';
+import Composer from '../../ui/Composer';
 import EmojiPicker from '../../ui/EmojiPicker';
 import MessageAttachments from '../../ui/MessageAttachments';
 import TypingIndicator from '../../ui/TypingIndicator';
@@ -50,7 +50,6 @@ export default function ChatTab({ bot, onOpenSettings, onOpenComputers, onOpenPa
   const [askDrafts, setAskDrafts] = useState<Record<string, string>>({});
   const [sendingBots, setSendingBots] = useState<ReadonlySet<string>>(new Set());
   const sendingRef = useRef(new Set<string>());
-  const composingRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
@@ -81,10 +80,6 @@ export default function ChatTab({ bot, onOpenSettings, onOpenComputers, onOpenPa
   const fileInputRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
-  const composerLineHeight = useRef(0);
-  // The composer keeps its grown height until the field is cleared; see growComposer.
-  const composerGrown = useRef({ ...COMPOSER_START, botId: bot.id });
-  const layoutFlip = useRef<{ shell?: DOMRect; plus?: DOMRect; actions?: DOMRect; field?: DOMRect } | null>(null);
   const longPressRef = useRef<{ timer: number; pointerId: number; x: number; y: number } | null>(null);
   const text = drafts[bot.id] ?? '';
   const pendingFiles = pending[bot.id] ?? [];
@@ -206,7 +201,6 @@ export default function ChatTab({ bot, onOpenSettings, onOpenComputers, onOpenPa
     if (displayedBotRef.current !== bot.id) {
       displayedBotRef.current = bot.id;
       nearBottomRef.current = true;
-      composingRef.current = false;
       restoreScroll.current = null;
       setHistoryError('');
     }
@@ -296,7 +290,7 @@ export default function ChatTab({ bot, onOpenSettings, onOpenComputers, onOpenPa
     const content = (override ?? text).trim();
     const botId = bot.id;
     const files = pending[botId] ?? [];
-    if ((!content && !files.length) || busy || (!override && composingRef.current) || sendingRef.current.has(botId) || uploadingRef.current.has(botId)) return;
+    if ((!content && !files.length) || busy || sendingRef.current.has(botId) || uploadingRef.current.has(botId)) return;
     sendingRef.current.add(botId);
     setSendingBots(new Set(sendingRef.current));
     try {
@@ -403,88 +397,6 @@ export default function ChatTab({ bot, onOpenSettings, onOpenComputers, onOpenPa
     document.addEventListener('pointerdown', clear);
     return () => document.removeEventListener('pointerdown', clear);
   }, [selectingId]);
-
-  useLayoutEffect(() => {
-    const el = composerRef.current;
-    if (!el) return;
-    if (composerGrown.current.botId !== bot.id) composerGrown.current = { ...COMPOSER_START, botId: bot.id };
-    el.style.height = 'auto';
-    const height = el.scrollHeight;
-    if (!text) composerLineHeight.current = height;
-    const shell = el.closest('.composer-shell') as HTMLElement | null;
-    const row = el.closest('.composer-row') as HTMLElement | null;
-    const plus = shell?.querySelector<HTMLElement>('.composer-plus') ?? null;
-    const actions = shell?.querySelector<HTMLElement>('.composer-actions') ?? null;
-    let inlineHeight = height;
-    if (composerStacked && row) {
-      // Measure the same text at the width it will have in the inline layout.
-      const inlineWidth = Math.max(60, row.clientWidth - (plus?.offsetWidth ?? 0) - (actions?.offsetWidth ?? 0) - 12);
-      const previousWidth = el.style.width;
-      el.style.width = `${inlineWidth}px`;
-      el.style.height = 'auto';
-      inlineHeight = el.scrollHeight;
-      el.style.width = previousWidth;
-    }
-    const baseline = composerLineHeight.current || COMPOSER_MIN_HEIGHT + 2;
-    const grown = growComposer(composerGrown.current, text, height, inlineHeight, baseline);
-    composerGrown.current = { ...grown, botId: bot.id };
-    el.style.height = `${grown.height}px`;
-    el.style.overflowY = height > COMPOSER_MAX_HEIGHT ? 'auto' : 'hidden';
-    if (grown.stacked === composerStacked) return;
-    layoutFlip.current = {
-      shell: shell?.getBoundingClientRect(),
-      plus: plus?.getBoundingClientRect(),
-      actions: actions?.getBoundingClientRect(),
-      field: el.getBoundingClientRect(),
-    };
-    setComposerStacked(grown.stacked);
-  }, [text, bot.id, composerStacked]);
-
-  useLayoutEffect(() => {
-    const before = layoutFlip.current;
-    if (!before) return;
-    layoutFlip.current = null;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const el = composerRef.current;
-    const shell = el?.closest('.composer-shell') as HTMLElement | null;
-    if (!el || !shell) return;
-    const plus = shell.querySelector<HTMLElement>('.composer-plus');
-    const actions = shell.querySelector<HTMLElement>('.composer-actions');
-    const after = {
-      shell: shell.getBoundingClientRect(),
-      plus: plus?.getBoundingClientRect(),
-      actions: actions?.getBoundingClientRect(),
-      field: el.getBoundingClientRect(),
-    };
-    const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
-    if (before.shell && before.shell.height !== after.shell.height) {
-      const previousOverflow = shell.style.overflow;
-      shell.style.overflow = 'hidden';
-      const animation = shell.animate([
-        { height: `${before.shell.height}px` },
-        { height: `${after.shell.height}px` },
-      ], { duration: 200, easing });
-      animation.finished.catch(() => {}).finally(() => { shell.style.overflow = previousOverflow; });
-    }
-    if (before.field && before.field.width !== after.field.width) {
-      el.animate([
-        { width: `${before.field.width}px` },
-        { width: `${after.field.width}px` },
-      ], { duration: 200, easing });
-    }
-    const flip = (node: HTMLElement | null, last?: DOMRect, next?: DOMRect) => {
-      if (!node || !last || !next) return;
-      const x = last.left - next.left;
-      const y = last.top - next.top;
-      if (Math.abs(x) < 1 && Math.abs(y) < 1) return;
-      node.animate([
-        { transform: `translate(${x}px, ${y}px)` },
-        { transform: 'translate(0, 0)' },
-      ], { duration: 200, easing });
-    };
-    flip(plus, before.plus, after.plus);
-    flip(actions, before.actions, after.actions);
-  }, [composerStacked]);
 
   useLayoutEffect(() => {
     const viewport = scrollRef.current;
@@ -748,31 +660,43 @@ export default function ChatTab({ bot, onOpenSettings, onOpenComputers, onOpenPa
             <Tooltip.Content>{t('ui.jumpBottom')}</Tooltip.Content>
           </Tooltip>
         </div>}
-        <div className="composer-shell" data-stacked={composerStacked ? 'true' : undefined}>
-          {replyMessage && (
-            <div className="composer-reply-inline">
-              <span className="composer-reply-text">{previewText(replyMessage)}</span>
-              <button type="button" className="composer-reply-close" aria-label={t('common.cancel')} onClick={() => setReplyTo(null)}><Icon name="close" size={14} /></button>
-            </div>
-          )}
-          {pendingFiles.length > 0 && (
-            <div className="composer-attachments">
-              {pendingFiles.map(item => (
-                <div className="composer-attachment" key={item.id}>
-                  {item.previewUrl
-                    ? <img className="composer-attachment-thumb" src={item.previewUrl} alt="" />
-                    : <span className="composer-attachment-icon"><Icon name={item.mime.startsWith('image/') ? 'image' : 'file'} size={15} /></span>}
-                  <span className="composer-attachment-meta">
-                    <span className="composer-attachment-name" title={item.name}>{item.name}</span>
-                    <span className="composer-attachment-size">{formatBytes(item.size)}</span>
-                  </span>
-                  <button type="button" className="composer-attachment-remove" aria-label={t('composer.remove', { name: item.name })} onClick={() => removePending(item.id)}><Icon name="close" size={12} /></button>
-                </div>
-              ))}
-            </div>
-          )}
-          {uploadError && <p className="composer-upload-error" role="alert">{uploadError}</p>}
-          <div className="composer-row">
+        <Composer
+          value={text}
+          onValueChange={value => setDrafts(current => ({ ...current, [bot.id]: value }))}
+          onSubmit={() => void send()}
+          placeholder={t(replyMessage ? 'message.replyPlaceholder' : 'message.composerEmpty')}
+          ariaLabel={t('ui.messageTo', { name: bot.name })}
+          describedBy="chat-send-hint"
+          textareaRef={composerRef}
+          resetKey={bot.id}
+          onStackedChange={setComposerStacked}
+          onPasteFiles={files => void addFiles(files)}
+          before={<>
+            {replyMessage && (
+              <div className="composer-reply-inline">
+                <span className="composer-reply-text">{previewText(replyMessage)}</span>
+                <button type="button" className="composer-reply-close" aria-label={t('common.cancel')} onClick={() => setReplyTo(null)}><Icon name="close" size={14} /></button>
+              </div>
+            )}
+            {pendingFiles.length > 0 && (
+              <div className="composer-attachments">
+                {pendingFiles.map(item => (
+                  <div className="composer-attachment" key={item.id}>
+                    {item.previewUrl
+                          ? <img className="composer-attachment-thumb" src={item.previewUrl} alt="" />
+                          : <span className="composer-attachment-icon"><Icon name={item.mime.startsWith('image/') ? 'image' : 'file'} size={15} /></span>}
+                    <span className="composer-attachment-meta">
+                      <span className="composer-attachment-name" title={item.name}>{item.name}</span>
+                      <span className="composer-attachment-size">{formatBytes(item.size)}</span>
+                    </span>
+                    <button type="button" className="composer-attachment-remove" aria-label={t('composer.remove', { name: item.name })} onClick={() => removePending(item.id)}><Icon name="close" size={12} /></button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {uploadError && <p className="composer-upload-error" role="alert">{uploadError}</p>}
+          </>}
+          leading={<>
             <input ref={fileInputRef} type="file" multiple hidden onChange={event => { if (event.target.files) void addFiles(event.target.files); }} />
             <Dropdown>
               <Button isIconOnly size="sm" variant="ghost" className="composer-plus rounded-full" aria-label={t('ui.addTools')}><Icon name="plus" size={20} /></Button>
@@ -794,32 +718,9 @@ export default function ChatTab({ bot, onOpenSettings, onOpenComputers, onOpenPa
                 </Dropdown.Menu>
               </Dropdown.Popover>
             </Dropdown>
-            <TextField className="composer-field" value={text} onChange={value => setDrafts(current => ({ ...current, [bot.id]: value }))} aria-label={t('ui.messageTo', { name: bot.name })}>
-              <TextArea
-                ref={composerRef}
-                rows={1}
-                className="composer-input max-h-56 w-full resize-none"
-                placeholder={t(replyMessage ? 'message.replyPlaceholder' : 'message.composerEmpty')}
-                aria-describedby="chat-send-hint"
-                onCompositionStart={() => { composingRef.current = true; }}
-                onCompositionEnd={() => { composingRef.current = false; }}
-                onPaste={event => {
-                  const files = Array.from(event.clipboardData.files ?? []);
-                  if (!files.length) return;
-                  event.preventDefault();
-                  void addFiles(files);
-                }}
-                onKeyDown={event => {
-                  if (event.key === 'Enter' && !event.shiftKey && !composingRef.current
-                    && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
-                    event.preventDefault();
-                    void send();
-                  }
-                }}
-              />
-            </TextField>
-            <div className="composer-actions">
-              <div className="flex min-w-0 items-center gap-1.5">
+          </>}
+          actions={<>
+            <div className="flex min-w-0 items-center gap-1.5">
                 {modelChoices.length ? (
                   <Dropdown>
                     <Button size="sm" variant="ghost" className="composer-model" aria-label={t('bot.model')}>
@@ -849,9 +750,8 @@ export default function ChatTab({ bot, onOpenSettings, onOpenComputers, onOpenPa
                   <Tooltip.Content>{sending ? t('message.sending') : uploading ? t('composer.uploading') : busy || canSend ? t('message.send') : t('message.composerEmpty')}</Tooltip.Content>
                 </Tooltip>
               </div>
-            </div>
-          </div>
-        </div>
+          </>}
+        />
         <p id="chat-send-hint" className="sr-only">{t('message.composer', { name: bot.name })}</p>
       </div>
       </div>
