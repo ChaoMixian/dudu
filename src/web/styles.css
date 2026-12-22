@@ -995,6 +995,15 @@ body {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
 }
 
+/* Bubbles shrink to fit their content, so a short message holding a table
+   collapses to the width of its text and squeezes the table. A percentage
+   floor cannot help here (the column sizes to this same bubble), so use a
+   fixed one and drop it on phones where bubbles are near full width anyway. */
+.chat-bubble:has(.chat-markdown table) { min-width: 20em; }
+@media (max-width: 640px) {
+  .chat-bubble:has(.chat-markdown table) { min-width: 0; }
+}
+
 /* Consecutive bubbles round the outside fully and only tighten the corner
    that faces the next bubble on the side the messages are aligned to. */
 .chat-bubble-user.group-start:not(.group-end) { border-bottom-right-radius: 7px; }
@@ -1064,6 +1073,13 @@ body {
   color: var(--muted);
 }
 .chat-markdown a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+
+/* User bubbles paint their own background, so accent colors and foreground tints would fight it. */
+.chat-markdown-on-accent a { color: inherit; text-decoration-color: color-mix(in oklab, currentColor 60%, transparent); }
+.chat-markdown-on-accent code { background: color-mix(in oklab, currentColor 14%, transparent); }
+.chat-markdown-on-accent pre { border-color: color-mix(in oklab, currentColor 24%, transparent); background: color-mix(in oklab, currentColor 8%, transparent); }
+.chat-markdown-on-accent blockquote { border-left-color: color-mix(in oklab, currentColor 40%, transparent); color: inherit; opacity: 0.85; }
+.chat-markdown-on-accent hr, .chat-markdown-on-accent th, .chat-markdown-on-accent td { border-color: color-mix(in oklab, currentColor 24%, transparent); }
 .chat-markdown hr { margin: 0.8em 0; border: 0; border-top: 1px solid var(--separator); }
 .chat-markdown img { max-width: 100%; border-radius: 8px; }
 

@@ -587,14 +587,18 @@ export default function ChatTab({ bot, onOpenSettings, onOpenComputers, onOpenPa
                           title={timestamp(date)}
                         >
                           {replied && <div className="reply-quote"><span>{replied.sender === bot.id ? bot.name : t('message.you')}</span><p className="chat-selectable">{previewText(replied).slice(0, 160)}</p></div>}
-                          {message.text && (own
-                            ? <p className="chat-selectable whitespace-pre-wrap break-words text-[14.5px] leading-relaxed [overflow-wrap:anywhere]">{message.text}</p>
-                            : <div className="chat-markdown chat-selectable text-[14.5px] leading-relaxed"><Markdown remarkPlugins={[remarkGfm, remarkBreaks]}>{message.text}</Markdown></div>)}
+                          {message.text && (
+                            <div className={`chat-markdown chat-selectable text-[14.5px] leading-relaxed ${own ? 'chat-markdown-on-accent' : ''}`}>
+                              <Markdown remarkPlugins={[remarkGfm, remarkBreaks]}>{message.text}</Markdown>
+                            </div>)}
                         </div>}
                       </div>
                       {message.ui && <GeneratedUI program={message.ui} onAction={action => {
                         // A form's field values are part of what the user meant, so they travel with the text.
-                        const filled = action.fields ? `${action.text}\n\n\`\`\`form\n${JSON.stringify(action.fields, null, 2)}\n\`\`\`` : action.text;
+                        // Plain "key: value" lines rather than a JSON block: shorter, and it still reads
+                        // fine when the message is copied out or forwarded to a text-only channel.
+                        const fields = action.fields ? Object.entries(action.fields).map(([key, value]) => `${key}: ${value}`).join('\n') : '';
+                        const filled = fields ? `${action.text}\n\n${fields}` : action.text;
                         void send(filled);
                       }} />}
                       <MessageAttachments attachments={message.attachments} />
