@@ -95,6 +95,14 @@ WeChat is a connector bound to one Bot. It does not introduce a Route/channel ab
 
 `SkillStore` manages `<workspace>/skills/`. `createPi` adds that directory to `additionalSkillPaths`; installing or removing a skill invalidates every Bot, so the next idle session reloads the skill list.
 
+## Groups
+
+A group is a shared timeline separate from Bot private chats. It is not a fake Bot and does not change the current web/bot `Route` semantics. `groups`, `group_members`, and `group_messages` live in SQLite. Members are Bots; the user is always a participant.
+
+- A user group message wakes every member through a `message.group` event, and each Bot decides whether to reply; mentioned Bots receive a high-priority hint. Bot-authored group messages only reach peers as a digest and do not wake them.
+- Bots reply with the `message_send` route `{kind:'group', id:'<groupId>'}`. Group messages do not wake other Bots.
+- The group page supports text only; attachments and shared workspaces are outside the current scope.
+
 ## Computers
 
 - Each Bot has its own desktop. A supervisor inside the dudu process owns Xvfb, the window manager, the private HOME, D-Bus, and voxl.
@@ -123,6 +131,7 @@ WeChat is a connector bound to one Bot. It does not introduce a Route/channel ab
 - `POST /api/messages` (optional `attachments`), `POST /api/reactions`.
 - `PUT /api/providers`, `PUT /api/defaults`, `PUT /api/computer-settings` (desktop auto-start), `PUT /api/advanced-settings`, `PUT /api/setup/password`, `PUT /api/setup`.
 - `GET /api/connectors/catalog`, `POST /api/connectors`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test|disconnect`; WeChat login, status, and messages under `/api/connectors/:id/weixin/*`; Outlook device-code under `/api/connectors/:id/outlook/device/*`; first-time sign-in for an unsaved connector uses `/api/weixin/login/*` and `/api/outlook/device/*`.
+- `GET/POST /api/groups`, `PUT/DELETE /api/groups/:id`, `GET/POST /api/groups/:id/messages`.
 - `GET /api/skills`, `GET /api/skills/popular`, `GET /api/skills/search?q=`, `POST /api/skills/inspect|install`, `DELETE /api/skills/:slug`.
 - `POST /api/sources`, `POST /api/sources/:id/enable|disable|trigger`, `DELETE /api/sources/:id`.
 - Computers: `GET .../computer/status|shot|watch`, `POST .../start|stop|takeover`.

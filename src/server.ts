@@ -15,6 +15,7 @@ import { Computer } from './core/computer';
 import { saveAttachments } from './core/attachments';
 import { deleteWorkspace, listWorkspace, mkdirWorkspace, uploadWorkspaceFiles, workAttachment, workspaceFile } from './core/workspace-files';
 import { eventInput, id, object, text, type DuduEvent, type ProviderConfig } from './contracts';
+import { mentionedBotIds } from './core/mentions';
 const STATIC_TYPES: Record<string,string> = {
   html:'text/html; charset=utf-8', htm:'text/html; charset=utf-8',
   js:'text/javascript; charset=utf-8', mjs:'text/javascript; charset=utf-8',
@@ -180,7 +181,30 @@ export function createApp(root?:string, factory?:SessionFactory, options: AppOpt
         const messages=[...timeline,...store.reactionsForBots(botIds)].sort((a,b)=>a.seq-b.seq);
         const uniqueReferences=[...new Map(references.map(message=>[message.id,message])).values()];
         const publicConnectors=registry.listPublic().map(connector=>connector.provider==='weixin'?{...connector,runtime:weixinService?.status(connector.id)}:connector);
-        return json({bots,connectors:publicConnectors,sources:sources.list(),providers:c.providers,defaults:{provider:c.defaultProvider,model:c.defaultModel},autoStartComputers:c.autoStartComputers!==false,advancedMode:c.advancedMode===true,setupCompleted:c.setupCompleted===true,profile:c.profile??{},statuses:bots.map(bot=>scheduler.status(bot.id)),messages,messageCursors:cursors,messageReferences:uniqueReferences,botThreads:store.botThreads(),desktops:await computer.desktops(),seq:store.latestSeq()});
+        return json({bots,connectors:publicConnectors,sources:sources.list(),providers:c.providers,defaults:{provider:c.defaultProvider,model:c.defaultModel},autoStartComputers:c.autoStartComputers!==false,advancedMode:c.advancedMode===true,setupCompleted:c.setupCompleted===true,profile:c.profile??{},statuses:bots.map(bot=>scheduler.status(bot.id)),messages,messageCursors:cursors,messageReferences:uniqueReferences,botThreads:store.botThreads(),groups:store.groups(),desktops:await computer.desktops(),seq:store.latestSeq()});
+      }
+      if(path==='/api/groups'&&req.method==='GET')return json({groups:store.groups()});
+      if(path==='/api/groups'&&req.method==='POST'){
+        const v=await data();const name=text(v.name,'name').trim();const memberIds=Array.isArray(v.memberIds)?[...new Set(v.memberIds.map(String))]:[];
+        for(const botId of memberIds)config.bot(id(botId));
+        const group=store.createGroup({name,memberIds});systemEvent('group.changed',{groupId:group.id,action:'created'});return json(group,201);
+      }
+      if(parts[1]==='groups'&&parts[2]){
+        const groupId=id(parts[2]);
+        if(parts.length===3&&req.method==='PUT'){
+          const v=await data();const memberIds=Array.isArray(v.memberIds)?[...new Set(v.memberIds.map(String))]:[];for(const botId of memberIds)config.bot(id(botId));
+          const group=store.updateGroup(groupId,{name:text(v.name,'name').trim(),memberIds});systemEvent('group.changed',{groupId,action:'updated'});return json(group);
+        }
+        if(parts.length===3&&req.method==='DELETE'){store.removeGroup(groupId);systemEvent('group.changed',{groupId,action:'removed'});return json({removed:true});}
+        if(parts[3]==='messages'&&req.method==='GET'){
+          const before=Number(url.searchParams.get('before')??Number.MAX_SAFE_INTEGER);if(!Number.isSafeInteger(before)||before<1)throw new Error('Invalid message cursor');return json(store.groupMessages(groupId,before));
+        }
+        if(parts[3]==='messages'&&req.method==='POST'){
+          const v=await data();const textValue=text(v.text,'text').trim();const group=store.group(groupId);
+          const explicit=Array.isArray(v.mentions)?v.mentions.map(String).filter(botId=>group.memberIds.includes(botId)):[];
+          const members=group.memberIds.map(botId=>({id:botId,name:config.bot(botId).name}));
+          const message=store.addGroupMessage(groupId,'user',textValue,[...new Set([...explicit,...mentionedBotIds(textValue,members)])]);return json(message,201);
+        }
       }
       if(path==='/api/messages/search'&&req.method==='GET')return json(store.searchMessages(text(url.searchParams.get('q'),'q')));
       if(path==='/api/events'&&req.method==='POST')return json(submit(await data()),202);

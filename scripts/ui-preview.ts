@@ -49,6 +49,10 @@ const thread = en ? [
   { id: 'thread-3', from: 'assistant', to: 'developer', text: '好，我先看看。', createdAt: createdAt(4) },
   { id: 'thread-4', from: 'developer', to: 'assistant', text: '收到。有新任务随时叫我。', createdAt: createdAt(3) },
 ];
+const groupMessages = [
+  { id: 'group-m0', groupId: 'research', sender: 'user', text: en ? 'Please compare the two approaches.' : '帮我比较一下这两个方案。', mentions: [], createdAt: createdAt(6), seq: 1 },
+  { id: 'group-m1', groupId: 'research', sender: 'assistant', text: en ? 'I will summarize the findings.' : '我来整理一下结论。', mentions: [], createdAt: createdAt(3), seq: 2 },
+];
 const state: AppState = {
   bots,
   profile: { name: en ? 'Chao' : '炒米线', avatar: await renderAvatar('gaze', 'classic', 'dudu-profile', 80), avatarStyle: 'gaze', avatarPreset: 'classic' },
@@ -60,6 +64,7 @@ const state: AppState = {
   sources: [{ id: 'daily-review', botId: 'assistant', kind: 'cron', enabled: true, priority: 'normal', cron: '0 9 * * 1-5', timezone: 'Asia/Shanghai', payload: { task: en ? 'Organize today\'s work list' : '整理今天的工作清单' } }],
   statuses: [{ botId: 'assistant', state: 'idle', pending: 0 }, { botId: 'developer', state: 'paused', pending: 0 }, { botId: 'ideas', state: 'idle', pending: 0 }],
   messages,
+  groups: [{ id: 'research', name: en ? 'Research group' : '研究小组', memberIds: ['assistant', 'developer'], createdAt: createdAt(30), lastMessage: { id: 'group-m1', sender: 'assistant', text: en ? 'I will summarize the findings.' : '我来整理一下结论。', createdAt: createdAt(3) } }],
   botThreads: [{ botId: 'assistant', peerId: 'developer', count: 4, lastText: en ? 'Got it. Call me whenever a new task comes up.' : '收到。有新任务随时叫我。', lastAt: createdAt(3) }],
   desktops: [],
 };
@@ -164,6 +169,16 @@ const server = Bun.serve({
     if (path === '/api/weixin/login/poll' && req.method === 'POST') return Response.json({ state: 'wait', message: en ? 'Waiting for scan…' : '等待扫码…' });
     if (path === '/api/outlook/device/start' && req.method === 'POST') return Response.json({ deviceCode: 'preview-device', userCode: 'ABC123', verificationUri: 'https://microsoft.com/devicelogin', interval: 5 });
     if (path === '/api/outlook/device/poll' && req.method === 'POST') return Response.json({ status: 'pending', message: en ? 'Waiting for Microsoft sign-in…' : '等待 Microsoft 登录…' });
+    if (path === '/api/groups/research/messages' && req.method === 'GET') return Response.json({ messages: groupMessages, cursor: null });
+    if (path === '/api/groups/research/messages' && req.method === 'POST') {
+      const body = await req.json().catch(() => ({}));
+      const message = { id: `group-${Date.now()}`, groupId: 'research', sender: 'user', text: String(body.text ?? ''), mentions: [], createdAt: new Date().toISOString(), seq: groupMessages.length + 1 };
+      groupMessages.push(message);
+      const group = state.groups[0];
+      if (group) group.lastMessage = { id: message.id, sender: 'user', text: message.text, createdAt: message.createdAt };
+      publish();
+      return Response.json(message, { status: 201 });
+    }
     if (path.startsWith('/api/')) {
       let body: any;
       try { body = req.method === 'POST' || req.method === 'PUT' ? await req.json() : undefined; }

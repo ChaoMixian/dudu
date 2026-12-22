@@ -185,6 +185,13 @@ export const en: Dictionary = {
     autoStart: 'Start with dudu', autoStartHint: 'Start desktops when dudu starts.', saved: 'Computer settings updated',
     components: 'Components', missing: '{n} missing', ready: 'All components available', missingList: 'Missing {names}. Install and restart dudu.', voxl: 'voxl installation notes', desktops: 'Desktops', noDesktops: 'No desktops', refresh: 'Refresh', available: 'Available', unavailable: 'Missing',
   },
+  groups: {
+    title: 'Groups', none: 'No groups yet', create: 'New group', settings: 'Group settings', name: 'Group name', namePlaceholder: 'e.g. Research team',
+    members: 'Bot members', membersCount: '{n} Bots',
+    mention: 'Mention a member', mentionHint: 'Click a member to insert @; every member receives the message, and each Bot decides whether to reply.', noMembers: 'No Bot members yet. Add one in group settings.', noBots: 'Create a Bot first.', nameRequired: 'Enter a group name.', membersRequired: 'Select at least one Bot.',
+    emptyMessages: 'No messages yet. Send the first one to start.', noMessages: 'No messages', loadOlder: 'Load earlier messages', placeholder: 'Message the group…', send: 'Send', composerHint: 'Enter sends, Shift+Enter adds a line. Every member receives the message; each Bot decides whether to reply.',
+    delete: 'Delete group', deleteTitle: 'Delete group?', deleteConfirm: 'Delete “{name}”? Group messages will be removed.', notFound: 'This group does not exist or was removed.',
+  },
   connectors: {
     desc: 'Shared by every Bot; configure once.',
     connectedTitle: 'Connected', manage: 'Manage',

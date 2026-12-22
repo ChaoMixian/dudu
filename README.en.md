@@ -21,7 +21,7 @@ dudu treats Bots as long-lived collaborators rather than one-off chat windows. A
 - **Long-lived** — Bots keep their own memory, files, and sessions; they keep handling messages, scheduled tasks, and external events after you close the page.
 - **A real computer** — each Bot has its own Linux desktop for browsers, terminals, and desktop apps.
 - **Proactive** — Bots can start conversations, ask questions, send files, and request computer takeover.
-- **Collaboration** — Bots message each other, split work, and hand off tasks, with a full history.
+- **Collaboration** — Bots message each other, split work, and hand off tasks; several Bots can also share a group conversation.
 - **Ready-made connections** — Bark, WeChat, weather, iCloud/CalDAV, Outlook calendars, and skills from skills.sh or a repository.
 - **Local first** — configuration, memory, files, and sessions stay in a workspace on your machine.
 

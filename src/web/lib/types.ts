@@ -1,4 +1,4 @@
-import type { BotConfig, BotThread, ConnectorDefinition, DesktopStatus, MessageAttachment, MessageKind, ProviderConfig, SourceConfig, UserProfile } from '../../contracts';
+import type { BotConfig, BotThread, ConnectorDefinition, DesktopStatus, GroupSummary, MessageAttachment, MessageKind, ProviderConfig, SourceConfig, UserProfile } from '../../contracts';
 
 export type BotState = 'idle' | 'running' | 'paused' | 'error';
 export type MessageStatus = 'accepted' | 'sent' | 'failed';
@@ -21,6 +21,6 @@ export interface AppState {
   providers: ProviderConfig[]; defaults: Defaults; autoStartComputers: boolean; advancedMode: boolean; setupCompleted: boolean;
   profile: UserProfile;
   messageCursors?: Record<string, number | null>; messageReferences?: Message[];
-  statuses: BotStatus[]; messages: Message[]; botThreads: BotThread[]; desktops: DesktopStatus[];
+  statuses: BotStatus[]; messages: Message[]; botThreads: BotThread[]; groups: GroupSummary[]; desktops: DesktopStatus[];
 }
-export const EMPTY_STATE: AppState = { bots: [], connectors: [], sources: [], providers: [], defaults: {}, autoStartComputers: true, advancedMode: false, setupCompleted: false, profile: {}, statuses: [], messages: [], botThreads: [], desktops: [] };
+export const EMPTY_STATE: AppState = { bots: [], connectors: [], sources: [], providers: [], defaults: {}, autoStartComputers: true, advancedMode: false, setupCompleted: false, profile: {}, statuses: [], messages: [], botThreads: [], groups: [], desktops: [] };

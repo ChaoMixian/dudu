@@ -6,6 +6,7 @@ import AppShell from './ui/AppShell';
 import LoginPage from './pages/LoginPage';
 import SetupPage from './pages/SetupPage';
 import BotPage from './pages/BotPage';
+import GroupPage from './pages/GroupPage';
 import SettingsPage from './pages/SettingsPage';
 import AutomationsPage from './pages/AutomationsPage';
 import { useI18n } from './i18n';
@@ -111,6 +112,7 @@ export default function App() {
         <Route element={<ShellRoute />}>
           <Route path="/" element={<Welcome />} />
           <Route path="/bots/:botId" element={<BotPage />} />
+          <Route path="/groups/:groupId" element={<GroupPage />} />
           <Route path="/settings" element={<Navigate to="/settings/profile" replace />} />
           <Route path="/settings/:tab" element={<SettingsPage />} />
           <Route path="/automations" element={<AutomationsPage />} />

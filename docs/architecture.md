@@ -95,6 +95,14 @@ WeixinService.getupdates
 
 `SkillStore` 管理 `<workspace>/skills/`。`createPi` 把该目录加入 `additionalSkillPaths`；安装或删除技能后会 invalidate 所有 Bot，下一次空闲时重建 session 并加载新的技能列表。
 
+## 群组
+
+群是独立于 Bot 私聊的共享时间线，不伪装成 Bot，也不改变现有 `Route` 的 web/bot 语义。`groups`、`group_members`、`group_messages` 存在 SQLite；成员是 Bot 集合，用户始终是群参与者。
+
+- 群消息通过 `message.group` 事件进入群成员；用户发送的群消息唤醒所有群成员，每个 Bot 自行决定是否回复；被 `@` 的 Bot 会收到高优先级提醒。Bot 发出的群消息只给其他成员 digest，不互相唤醒。
+- Bot 用 `message_send` 的 `{kind:'group', id:'<groupId>'}` 路由回复；群消息不会唤醒其他 Bot。
+- 群页面只支持文本；附件和共享工作区不在当前范围。
+
 ## 电脑
 
 - 每个 Bot 拥有独立桌面；dudu 进程内的 supervisor 负责 Xvfb、窗口管理器、私有 HOME、DBus 和 voxl。
@@ -123,6 +131,7 @@ WeixinService.getupdates
 - `POST /api/messages`（可带 `attachments`），`POST /api/reactions`。
 - `PUT /api/providers`，`PUT /api/defaults`，`PUT /api/computer-settings`（启动时自动拉起桌面），`PUT /api/advanced-settings`，`PUT /api/setup/password`，`PUT /api/setup`。
 - `GET /api/connectors/catalog`，`POST /api/connectors`，`DELETE /api/connectors/:id`，`POST /api/connectors/:id/test|disconnect`；微信登录、状态和消息在 `/api/connectors/:id/weixin/*`；Outlook 设备码在 `/api/connectors/:id/outlook/device/*`；未保存连接器的首次授权走 `/api/weixin/login/*` 和 `/api/outlook/device/*`。
+- `GET/POST /api/groups`，`PUT/DELETE /api/groups/:id`，`GET/POST /api/groups/:id/messages`。
 - `GET /api/skills`，`GET /api/skills/popular`，`GET /api/skills/search?q=`，`POST /api/skills/inspect|install`，`DELETE /api/skills/:slug`。
 - `POST /api/sources`，`POST /api/sources/:id/enable|disable|trigger`，`DELETE /api/sources/:id`。
 - 电脑：`GET .../computer/status|shot|watch`，`POST .../start|stop|takeover`。

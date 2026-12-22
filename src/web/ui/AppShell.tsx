@@ -2,13 +2,15 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as 
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, AlertDialog, Button, Dropdown, Input, Modal, Spinner, TextField, Tooltip } from '@heroui/react';
 import type { Message } from '../lib/types';
-import type { BotConfig } from '../../contracts';
+import type { BotConfig, GroupSummary } from '../../contracts';
 import { request, segment } from '../lib/api';
 import { useAuth } from '../auth/AuthContext';
 import { useLive } from '../state/LiveContext';
 import { useI18n } from '../i18n';
 import { hardReload, useBuildInfo } from '../lib/build-info';
 import BotAvatar from './BotAvatar';
+import GroupAvatar from './GroupAvatar';
+import GroupDialog from './GroupDialog';
 import BrandMark from './BrandMark';
 import Icon, { type IconName } from './Icon';
 import IconButton from './IconButton';
@@ -51,6 +53,7 @@ export default function AppShell() {
   const [sidebarResizing, setSidebarResizing] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [creatingGroup, setCreatingGroup] = useState(false);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [pins, setPins] = useState(readPins);
@@ -59,6 +62,7 @@ export default function AppShell() {
   const [deletingBot, setDeletingBot] = useState<BotConfig | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const activeBot = /^\/bots\/([^/]+)/.exec(location.pathname)?.[1];
+  const activeGroup = /^\/groups\/([^/]+)/.exec(location.pathname)?.[1];
   const profile = state.profile ?? {};
   const displayName = profile.name?.trim() || t('profile.defaultName');
   const profileInitial = Array.from(displayName)[0]?.toUpperCase() ?? '?';
@@ -277,6 +281,15 @@ export default function AppShell() {
     );
   };
 
+  const groups = state.groups ?? [];
+  const groupRow = (group: GroupSummary) => {
+    const members = group.memberIds.map(id => state.bots.find(bot => bot.id === id)).filter((bot): bot is BotConfig => Boolean(bot));
+    return <button type="button" key={group.id} className="bot-row" data-active={activeGroup === group.id ? 'true' : undefined} aria-current={activeGroup === group.id ? 'page' : undefined} onClick={() => navigate(`/groups/${group.id}`)}>
+      <GroupAvatar members={members} />
+      <span className="bot-row-copy"><span className="bot-row-name">{group.name}</span><span className="bot-row-preview">{group.lastMessage?.text || t('groups.noMessages')}</span></span>
+    </button>;
+  };
+
   const sidebar = (closeButton: ReactNode) => (
     <div className="panel-shell">
       <header className="panel-head">
@@ -306,6 +319,11 @@ export default function AppShell() {
           {unpinned.map(botRow)}
           {!bots.length && <p className="px-2 py-3 text-sm text-muted">{t(normalizedQuery ? 'ui.noResults' : 'ui.noBots')}</p>}
         </section>
+        {!normalizedQuery && <section className="panel-section" aria-label={t('groups.title')}>
+          <div className="section-head"><span>{t('groups.title')}</span><button type="button" className="section-add" onClick={() => setCreatingGroup(true)} aria-label={t('groups.create')}><Icon name="plus" size={17} /></button></div>
+          {groups.map(groupRow)}
+          {!groups.length && <p className="px-2 py-3 text-sm text-muted">{t('groups.none')}</p>}
+        </section>}
       </div>
       <nav className="panel-nav panel-footer-nav" aria-label={t('common.actions')}>
         <button type="button" className="side-nav-item" data-active={location.pathname.startsWith('/automations') ? 'true' : undefined} aria-current={location.pathname.startsWith('/automations') ? 'page' : undefined} onClick={() => navigate('/automations')}>
@@ -425,6 +443,7 @@ export default function AppShell() {
       </main>
 
       <CreateBotDialog isOpen={creating} onOpenChange={setCreating} />
+      {creatingGroup && <GroupDialog onClose={() => setCreatingGroup(false)} onSaved={(group, created) => { setCreatingGroup(false); if (created) navigate(`/groups/${group.id}`); }} />}
 
       <AlertDialog isOpen={!!deletingBot} onOpenChange={open => { if (!open) setDeletingBot(null); }}>
         <AlertDialog.Backdrop><AlertDialog.Container><AlertDialog.Dialog>

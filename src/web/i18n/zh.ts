@@ -183,6 +183,13 @@ export const zh = {
     autoStart: '随 dudu 启动', autoStartHint: '启动 dudu 时自动启动桌面。', saved: '电脑设置已更新',
     components: '组件', missing: '缺少 {n} 项', ready: '组件齐全', missingList: '缺少：{names}。安装后重启 dudu。', voxl: 'voxl 安装说明', desktops: '桌面', noDesktops: '暂无桌面', refresh: '刷新', available: '可用', unavailable: '缺少',
   },
+  groups: {
+    title: '群组', none: '还没有群组', create: '新建群组', settings: '群组设置', name: '群组名称', namePlaceholder: '例如：研究小组',
+    members: 'Bot 成员', membersCount: '{n} 个 Bot',
+    mention: '提及成员', mentionHint: '点击成员插入 @；所有成员都会收到消息，由 Bot 自行决定是否回复。', noMembers: '还没有 Bot 成员，先在群组设置里添加。', noBots: '请先创建 Bot。', nameRequired: '请填写群组名称。', membersRequired: '至少选择一个 Bot。',
+    emptyMessages: '还没有消息，发送第一条开始。', noMessages: '暂无消息', loadOlder: '加载更早消息', placeholder: '发消息给群组…', send: '发送', composerHint: 'Enter 发送，Shift+Enter 换行。所有成员都会收到消息，由 Bot 自行决定是否回复。',
+    delete: '删除群组', deleteTitle: '删除群组？', deleteConfirm: '确定删除“{name}”？群消息会一并删除。', notFound: '群组不存在或已被删除。',
+  },
   connectors: {
     desc: '所有 Bot 共享，配置一次即可。',
     connectedTitle: '已连接', manage: '管理',
