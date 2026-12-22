@@ -592,7 +592,11 @@ export default function ChatTab({ bot, onOpenSettings, onOpenComputers, onOpenPa
                             : <div className="chat-markdown chat-selectable text-[14.5px] leading-relaxed"><Markdown remarkPlugins={[remarkGfm, remarkBreaks]}>{message.text}</Markdown></div>)}
                         </div>}
                       </div>
-                      {message.ui && <GeneratedUI program={message.ui} onAction={action => void send(action.text)} />}
+                      {message.ui && <GeneratedUI program={message.ui} onAction={action => {
+                        // A form's field values are part of what the user meant, so they travel with the text.
+                        const filled = action.fields ? `${action.text}\n\n\`\`\`form\n${JSON.stringify(action.fields, null, 2)}\n\`\`\`` : action.text;
+                        void send(filled);
+                      }} />}
                       <MessageAttachments attachments={message.attachments} />
                       {message.status === 'failed' && (
                         <span role="status" className="flex items-center gap-1 text-xs text-muted"><Icon name="close" size={12} />{t('message.failed')}</span>
