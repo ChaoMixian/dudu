@@ -103,7 +103,9 @@ WeChat is a connector bound to one Bot. It does not introduce a Route/channel ab
 
 ## Skills
 
-`SkillStore` manages `<workspace>/skills/`. `createPi` adds that directory to `additionalSkillPaths`; installing or removing a skill invalidates every Bot, so the next idle session reloads the skill list.
+`SkillStore` manages `<workspace>/skills/`. Built-in skills are declared in `src/core/builtin-skills.ts`, live under `src/skills/<slug>/`, and are compiled into the binary with `import ... with { type: 'text' }`; `syncBuiltins()` restores or overwrites them by version on startup and never rewrites a skill the user switched off. `createPi` adds that directory to `additionalSkillPaths`; installing or removing a skill invalidates every Bot, so the next idle session reloads the skill list.
+
+The `openui` built-in's `reference/*.md` are not hand-written: `scripts/gen-openui.ts` generates `src/skills/openui/reference/` and `src/core/openui-schema.json` from `@openuidev/intelligent-ui-library`'s prompt and JSONSchema, and a drift test in `tests/openui.test.ts` fails when the committed files diverge. The server validates `message_send`'s `ui` with the same schema in `src/core/openui.ts`; `src/web/ui/GeneratedUI.tsx` lazy-loads the renderer.
 
 ## Groups
 

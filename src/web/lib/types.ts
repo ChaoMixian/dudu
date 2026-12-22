@@ -9,7 +9,7 @@ export interface PanelTab { id: string; kind: PanelKind; createdAt: number; term
 export interface BotStatus { botId: string; state: BotState; pending: number; error?: string; activity?: { summary?: string; toolName?: string; startedAt: string } }
 export interface Message {
   id: string; botId: string; conversationId: string; sender: string;
-  text: string; kind: MessageKind; options?: string[]; targetId?: string; emoji?: string; replyTo?: string; attachments?: MessageAttachment[];
+  text: string; kind: MessageKind; options?: string[]; targetId?: string; emoji?: string; replyTo?: string; attachments?: MessageAttachment[]; ui?: string;
   status: MessageStatus; createdAt: string; seq: number;
 }
 export interface MessagePage { messages: Message[]; references: Message[]; cursor: number | null }

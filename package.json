@@ -25,6 +25,9 @@
     "@heroui/react": "3.2.7",
     "@heroui/styles": "3.2.7",
     "@monaco-editor/react": "4.7.0",
+    "@openuidev/intelligent-ui-library": "0.0.7",
+    "@openuidev/lang-core": "1.4.0",
+    "@openuidev/react-lang": "1.4.0",
     "@tailwindcss/vite": "4.3.5",
     "@xterm/addon-fit": "0.11.0",
     "@xterm/xterm": "6.0.0",
@@ -44,7 +47,8 @@
     "tailwindcss": "4.3.5",
     "tsdav": "2.5.1",
     "typebox": "1.4.7",
-    "xlsx": "0.18.5"
+    "xlsx": "0.18.5",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/bun": "1.4.4",

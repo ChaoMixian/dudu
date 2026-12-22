@@ -972,6 +972,19 @@ body {
   -webkit-touch-callout: default;
 }
 
+/* OpenUI rich messages: the program renders its own layout; only constrain it to the column. */
+.openui-message { max-width: min(720px, 100%); font-size: 14px; color: var(--foreground); overflow-x: auto; }
+.openui-message > * { max-width: 100%; }
+
+/* Narrow screens: a squeezed table wraps headers one character per line, so let it scroll instead. */
+@media (max-width: 640px) {
+  .openui-message { max-width: 100%; }
+  .openui-message .openui-table { min-width: 460px; }
+  /* .openui-table-cell carries its own `white-space: normal` at higher specificity than a bare `td`. */
+  .openui-message .openui-table td.openui-table-cell,
+  .openui-message .openui-table th .openui-table-head-label { white-space: nowrap; }
+}
+
 .chat-bubble-assistant {
   border: 1px solid var(--separator);
   background: var(--surface-secondary);

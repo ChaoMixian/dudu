@@ -18,6 +18,7 @@ import Icon from '../../ui/Icon';
 import BotAvatar from '../../ui/BotAvatar';
 import Composer from '../../ui/Composer';
 import EmojiPicker from '../../ui/EmojiPicker';
+import GeneratedUI from '../../ui/GeneratedUI';
 import MessageAttachments from '../../ui/MessageAttachments';
 import TypingIndicator from '../../ui/TypingIndicator';
 import BotThreadDialog, { type BotThreadFocus } from './BotThreadDialog';
@@ -591,6 +592,7 @@ export default function ChatTab({ bot, onOpenSettings, onOpenComputers, onOpenPa
                             : <div className="chat-markdown chat-selectable text-[14.5px] leading-relaxed"><Markdown remarkPlugins={[remarkGfm, remarkBreaks]}>{message.text}</Markdown></div>)}
                         </div>}
                       </div>
+                      {message.ui && <GeneratedUI program={message.ui} onAction={action => void send(action.text)} />}
                       <MessageAttachments attachments={message.attachments} />
                       {message.status === 'failed' && (
                         <span role="status" className="flex items-center gap-1 text-xs text-muted"><Icon name="close" size={12} />{t('message.failed')}</span>

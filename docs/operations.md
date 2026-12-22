@@ -148,6 +148,15 @@ Bot 的所有用户可见输出都必须通过 `message_send`。`kind` 支持：
 - 图片、视频、音频、PDF、文本会内嵌预览；其他类型显示下载卡片
 - 文件会复制到 `artifacts/`，通过鉴权接口提供
 
+富消息（OpenUI）：
+
+- `kind: 'message'` 可以额外带一个 `ui` 字段，内容是 OpenUI DSL 程序；dudu 用 `@openuidev/intelligent-ui-library` 的 schema 在服务端校验，通过后随消息落库
+- 只有 Web 回复支持 `ui`；群组与 Bot 间消息只有文本，否则 `message_send` 直接报错
+- 渲染在前端懒加载（`GeneratedUI` → `OpenUIRenderer`），没有 `ui` 的消息不会加载这份组件库
+- 校验不通过时工具会返回具体原因（未知组件、类型不符、没有 root、引用了未定义的变量），Bot 应当修好再发或退回纯文本
+- 按钮点击走 `onAction`：普通按钮和 `@ToAssistant(...)` 会把文案作为用户消息发回，`@OpenUrl(...)` 在新标签打开
+- 程序写法见内置技能 `openui`；`src/skills/openui/reference/` 由 `scripts/gen-openui.ts` 从 npm 包里的库自动生成，不要手改
+
 Bot 间通信的保护：
 
 - Bot 间事件有 1 秒合并窗口，空闲时按 seq 一次性交付

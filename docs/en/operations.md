@@ -148,6 +148,15 @@ Attachments:
 - Images, video, audio, PDF, and text are previewed inline; other types show a download card
 - Files are copied into `artifacts/` and served through authenticated URLs
 
+Rich messages (OpenUI):
+
+- `kind: 'message'` may carry a `ui` field holding an OpenUI DSL program. dudu validates it on the server with the `@openuidev/intelligent-ui-library` schema and stores it with the message
+- Only web replies accept `ui`; groups and Bot-to-Bot messages are text only, and `message_send` errors out otherwise
+- The renderer is lazy-loaded (`GeneratedUI` → `OpenUIRenderer`), so messages without a program never load the component library
+- When validation fails the tool returns the reason (unknown component, type mismatch, no root, undefined reference); the Bot should fix it or fall back to plain text
+- Button clicks arrive through `onAction`: a plain button or `@ToAssistant(...)` sends its text back as a user message, `@OpenUrl(...)` opens a new tab
+- Syntax lives in the built-in `openui` skill; `src/skills/openui/reference/` is generated from the npm library by `scripts/gen-openui.ts` — do not edit by hand
+
 Bot-to-Bot protections:
 
 - Bot events are coalesced in a one-second window; idle Bots receive them as one sequence-ordered batch

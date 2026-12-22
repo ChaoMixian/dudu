@@ -105,6 +105,8 @@ WeixinService.getupdates
 
 `SkillStore` 管理 `<workspace>/skills/`。内置技能定义在 `src/core/builtin-skills.ts`，内容放在 `src/skills/<slug>/` 并以 `import ... with { type: 'text' }` 打进二进制；启动时 `syncBuiltins()` 按版本号补齐或覆盖，停用的内置技能不会被重新写回。`createPi` 把该目录加入 `additionalSkillPaths`；安装或删除技能后会 invalidate 所有 Bot，下一次空闲时重建 session 并加载新的技能列表。
 
+内置技能 `openui` 的 `reference/*.md` 不是手写的：`scripts/gen-openui.ts` 从 `@openuidev/intelligent-ui-library` 的 prompt 与 JSONSchema 生成 `src/skills/openui/reference/` 和 `src/core/openui-schema.json`，`tests/openui.test.ts` 里有一条漂移测试，生成结果与仓库文件不一致就会失败。服务端用同一份 schema 在 `src/core/openui.ts` 里校验 `message_send` 的 `ui`，前端 `src/web/ui/GeneratedUI.tsx` 懒加载渲染器。
+
 ## 群组
 
 群是独立于 Bot 私聊的共享时间线，不伪装成 Bot，也不改变现有 `Route` 的 web/bot 语义。`groups`、`group_members`、`group_messages` 存在 SQLite；成员是 Bot 集合，用户始终是群参与者。
