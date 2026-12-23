@@ -734,8 +734,10 @@ export default function ChatTab({ bot, onOpenSettings, onOpenComputers, onOpenPa
                 {modelChoices.length ? (
                   <Dropdown>
                     <Button size="sm" variant="ghost" className="composer-model" aria-label={t('bot.model')}>
-                      <span className="max-w-36 truncate">{activeChoice?.label ?? activeModel ?? t('bot.chooseModel')}</span>
-                      <Icon name="chevron" size={13} className="rotate-90 opacity-60" />
+                      {/* Phones give the composer too little width for a model name; the icon opens the same menu. */}
+                      <Icon name="sliders" size={15} className="sm:hidden" />
+                      <span className="hidden max-w-36 truncate sm:inline">{activeChoice?.label ?? activeModel ?? t('bot.chooseModel')}</span>
+                      <Icon name="chevron" size={13} className="hidden rotate-90 opacity-60 sm:inline" />
                     </Button>
                     <Dropdown.Popover placement="top end">
                       <Dropdown.Menu aria-label={t('bot.model')} onAction={key => void chooseModel(String(key))}>
@@ -751,7 +753,10 @@ export default function ChatTab({ bot, onOpenSettings, onOpenComputers, onOpenPa
                     </Dropdown.Popover>
                   </Dropdown>
                 ) : (
-                  <Button size="sm" variant="ghost" className="composer-model" onPress={() => navigate('/settings/providers')}>{t('bot.configureModel')}</Button>
+                  <Button size="sm" variant="ghost" className="composer-model" aria-label={t('bot.configureModel')} onPress={() => navigate('/settings/providers')}>
+                    <Icon name="sliders" size={15} className="sm:hidden" />
+                    <span className="hidden truncate sm:inline">{t('bot.configureModel')}</span>
+                  </Button>
                 )}
                 <Tooltip>
                   <Button isIconOnly size="sm" variant="primary" className="size-9 rounded-full" isDisabled={sendDisabled} onPress={() => void send()} aria-label={sending ? t('message.sending') : canSend ? t('message.send') : t('message.composerEmpty')}>
